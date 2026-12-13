@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ debate.topic }} — Debate Arena</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a href="/">← Të gjitha debatet</a>
+      <h1>{{ debate.topic }}</h1>
+      <p class="meta">
+        Raundet: <strong id="round-info">{{ debate.current_round }} / {{ debate.rounds }}</strong>
+        · Statusi: <span id="status-badge" class="badge {{ debate.status }}">{{ debate.status }}</span>
+      </p>
+    </header>
+
+    <div id="history" class="history">
+      {% for turn in debate.history %}
+      <div class="turn {{ turn.role }}">
+        <div class="role">{{ turn.role | upper }} · Raundi {{ turn.round }}</div>
+        <div class="content">{{ turn.content }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Zona e inputit të përdoruesit -->
+    <div id="user-input" class="card" style="display:none;">
+      <label>
+        Radha jote (<span id="your-role"></span>)
+        <textarea id="message" rows="4" placeholder="Shkruaj argumentin tënd..."></textarea>
+      </label>
+      <button id="btn-submit" class="btn primary">Dërgo argumentin</button>
+    </div>
+
+    <!-- Butoni për të vazhduar (kur nuk pret përdoruesin) -->
+    <div id="controls" class="controls">
+      <button id="btn-next" class="btn primary" {% if debate.status == 'finished' %}disabled{% endif %}>
+        {% if debate.status == 'finished' %}Debati ka mbaruar{% else %}Vazhdo raundin e radhës{% endif %}
+      </button>
+    </div>
+
+    <!-- Rezultati i gjykatësit -->
+    <div id="judge-result" class="card judge" style="{% if not debate.judge %}display:none{% endif %}">
+      {% if debate.judge %}
+      <h2>Vendimi i gjykatësit</h2>
+      <p class="winner">Fituesi: <strong>{{ debate.judge.fituesi | upper }}</strong>
+        (Pro {{ debate.judge.pro_total }} – Kundër {{ debate.judge.kunder_total }})
+      </p>
+      <p>{{ debate.judge.permbledhje }}</p>
+      <p><em>Argumenti më i fortë:</em> {{ debate.judge.argumenti_me_i_forte }}</p>
+
+      <div class="scores">
+        <div>
+          <h3>Pro</h3>
+          <ul>
+            {% for s in debate.judge.pro_pike %}
+            <li><strong>{{ s.kriteri }}</strong>: {{ s.pike }}/10 — {{ s.arsyetimi }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        <div>
+          <h3>Kundër</h3>
+          <ul>
+            {% for s in debate.judge.kunder_pike %}
+            <li><strong>{{ s.kriteri }}</strong>: {{ s.pike }}/10 — {{ s.arsyetimi }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    const debateId = "{{ debate.id }}";
+    const userRole = "{{ debate.user_role }}";
+    let status = "{{ debate.status }}";
+    let waitingFor = "{{ debate.waiting_for or '' }}";
+
+    const historyEl = document.getElementById("history");
+    const btnNext = document.getElementById("btn-next");
+    const userInput = document.getElementById("user-input");
+    const messageEl = document.getElementById("message");
+    const btnSubmit = document.getElementById("btn-submit");
+    const statusBadge = document.getElementById("status-badge");
+    const roundInfo = document.getElementById("round-info");
+    const judgeEl = document.getElementById("judge-result");
+    const yourRoleSpan = document.getElementById("your-role");
+
+    function renderHistory(history) {
+      historyEl.innerHTML = "";
+      history.forEach(turn => {
+        const div = document.createElement("div");
+        div.className = `turn ${turn.role}`;
+        div.innerHTML = `
+          <div class="role">${turn.role.toUpperCase()} · Raundi ${turn.round}</div>
+          <div class="content">${escapeHtml(turn.content)}</div>
+        `;
+        historyEl.appendChild(div);
+      });
+      historyEl.scrollTop = historyEl.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+      const d = document.createElement("div");
+      d.textContent = text;
+      return d.innerHTML;
+    }
+
+    function updateUI(data) {
+      status = data.status;
+      waitingFor = data.waiting_for || "";
+      renderHistory(data.history || []);
+      roundInfo.textContent = `${data.current_round} / {{ debate.rounds }}`;
+      statusBadge.textContent = status;
+      statusBadge.className = `badge ${status}`;
+
+      if (status === "waiting_user") {
+        userInput.style.display = "block";
+        yourRoleSpan.textContent = waitingFor.toUpperCase();
+        btnNext.style.display = "none";
+        messageEl.focus();
+      } else {
+        userInput.style.display = "none";
+        btnNext.style.display = "inline-block";
+        btnNext.disabled = status === "finished";
+        btnNext.textContent = status === "finished" ? "Debati ka mbaruar" : "Vazhdo raundin e radhës";
+      }
+
+      if (data.judge) {
+        judgeEl.style.display = "block";
+        judgeEl.innerHTML = `
+          <h2>Vendimi i gjykatësit</h2>
+          <p class="winner">Fituesi: <strong>${data.judge.fituesi.toUpperCase()}</strong>
+            (Pro ${data.judge.pro_total} – Kundër ${data.judge.kunder_total})
+          </p>
+          <p>${escapeHtml(data.judge.permbledhje)}</p>
+          <p><em>Argumenti më i fortë:</em> ${escapeHtml(data.judge.argumenti_me_i_forte)}</p>
+          <div class="scores">
+            <div>
+              <h3>Pro</h3>
+              <ul>
+                ${data.judge.pro_pike.map(s =>
+                  `<li><strong>${escapeHtml(s.kriteri)}</strong>: ${s.pike}/10 — ${escapeHtml(s.arsyetimi)}</li>`
+                ).join("")}
+              </ul>
+            </div>
+            <div>
+              <h3>Kundër</h3>
+              <ul>
+                ${data.judge.kunder_pike.map(s =>
+                  `<li><strong>${escapeHtml(s.kriteri)}</strong>: ${s.pike}/10 — ${escapeHtml(s.arsyetimi)}</li>`
+                ).join("")}
+              </ul>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    async function callNext(message = null) {
+      btnNext.disabled = true;
+      btnSubmit.disabled = true;
+      btnNext.textContent = "Po mendojnë...";
+
+      const body = message ? { message } : {};
+      const res = await fetch(`/api/next/${debateId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        alert(data.error);
+        btnNext.disabled = false;
+        btnNext.textContent = "Vazhdo raundin e radhës";
+        return;
+      }
+      updateUI(data);
+      btnSubmit.disabled = false;
+    }
+
+    btnNext.addEventListener("click", () => callNext());
+    btnSubmit.addEventListener("click", () => {
+      const msg = messageEl.value.trim();
+      if (!msg) return;
+      messageEl.value = "";
+      callNext(msg);
+    });
+
+    // Nëse faqja ngarkohet dhe pret përdoruesin
+    if (status === "waiting_user") {
+      userInput.style.display = "block";
+      yourRoleSpan.textContent = waitingFor.toUpperCase();
+      btnNext.style.display = "none";
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Debat i ri — Debate Arena</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="container narrow">
+    <header>
+      <h1>Debat i ri</h1>
+      <a href="/">← Kthehu</a>
+    </header>
+
+    {% if error %}
+    <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" class="card">
+      <label>
+        Tema e debatit
+        <input type="text" name="topic" placeholder="p.sh. A duhet të lejohen telefonat në shkollë?" required autofocus>
+      </label>
+
+      <label>
+        Numri i raundeve
+        <select name="rounds">
+          <option value="2">2 raunde</option>
+          <option value="3" selected>3 raunde</option>
+          <option value="4">4 raunde</option>
+        </select>
+      </label>
+
+      <label>
+        Roli yt (opsionale)
+        <select name="user_role">
+          <option value="none">Vetëm shiko (AI vs AI)</option>
+          <option value="pro">Unë jam PRO</option>
+          <option value="kunder">Unë jam KUNDËR</option>
+        </select>
+      </label>
+
+      <button type="submit" class="btn primary">Fillo debatin</button>
+    </form>
+  </div>
+</body>
+</html>

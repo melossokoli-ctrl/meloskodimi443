@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Debate Arena</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Debate Arena</h1>
+      <p class="subtitle">Dy agjentë debatojnë · i treti gjykon</p>
+    </header>
+
+    <div class="actions">
+      <a href="/new" class="btn primary">+ Debat i ri</a>
+    </div>
+
+    <section>
+      <h2>Debatet e ruajtura</h2>
+      {% if debates %}
+      <table>
+        <thead>
+          <tr>
+            <th>Tema</th>
+            <th>Statusi</th>
+            <th>Roli yt</th>
+            <th>Data</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in debates %}
+          <tr>
+            <td>{{ d.topic }}</td>
+            <td>
+              {% if d.status == "finished" %}
+                <span class="badge done">Mbaruar</span>
+              {% else %}
+                <span class="badge running">Në vazhdim</span>
+              {% endif %}
+            </td>
+            <td>{{ d.user_role or "—" }}</td>
+            <td>{{ d.created[:16] }}</td>
+            <td><a href="/debate/{{ d.id }}">Hap</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">Ende nuk ka debate. Krijo të parën!</p>
+      {% endif %}
+    </section>
+  </div>
+</body>
+</html>
